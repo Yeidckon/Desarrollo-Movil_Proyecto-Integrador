@@ -177,7 +177,7 @@ fun HomeScreen() {
                     },
                     onLogout = { store.logout() }
                 )
-                4 -> MapaScreen(seleccionada = cafeteriaMapa, onSeleccionar = { cafeteriaMapa = it; cafeteriaMenu = it })
+                4 -> MapaScreen(seleccionada = cafeteriaMapa, store = store, onSeleccionar = { cafeteriaMapa = it; cafeteriaMenu = it })
             }
         }
     }
@@ -653,6 +653,11 @@ private fun FavoritosScreen(store: AppStore, onVerMenu: (Cafeteria) -> Unit, onU
 @Composable
 private fun PerfilScreen(store: AppStore, onToggleNotificaciones: (Boolean) -> Unit, onLogout: () -> Unit) {
     val usuario = store.usuario
+    var nombreProd by remember { mutableStateOf("") }
+    var precioProd by remember { mutableStateOf("") }
+    var descProd by remember { mutableStateOf("") }
+    var msgVendedor by remember { mutableStateOf<String?>(null) }
+
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Perfil", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
@@ -680,6 +685,65 @@ private fun PerfilScreen(store: AppStore, onToggleNotificaciones: (Boolean) -> U
         }
 
         Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Modo vendedor ambulante", fontWeight = FontWeight.Medium)
+                        Text(
+                            if (store.esVendedorAmbulante) "Activo: comparte tu ubicación en el Mapa y publica productos."
+                            else "Actívalo para vender dentro de la UAS Los Mochis.",
+                            style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A)
+                        )
+                    }
+                    Switch(checked = store.esVendedorAmbulante, onCheckedChange = { store.setVendedorAmbulante(it) })
+                }
+                val lat = store.miUbicacionLat
+                val lng = store.miUbicacionLng
+                Text(
+                    if (lat != null && lng != null) "Ubicación compartida: ${"%.5f".format(lat)}, ${"%.5f".format(lng)}"
+                    else "Sin ubicación compartida. Ve a la pestaña Mapa y usa \"Compartir mi ubicación\" para elegir un pin.",
+                    style = MaterialTheme.typography.bodySmall, color = Color(0xFF37474F)
+                )
+
+                if (store.esVendedorAmbulante) {
+                    HorizontalDivider()
+                    Text("Mis productos", fontWeight = FontWeight.Medium)
+                    if (store.misProductos.isEmpty()) {
+                        Text("Aún no has subido productos.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
+                    } else {
+                        store.misProductos.forEach { p ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("${p.nombre} - $${p.precio}", style = MaterialTheme.typography.bodyMedium)
+                                    Text(p.descripcion, style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
+                                }
+                                TextButton(onClick = { store.eliminarMiProducto(p.id) }) { Text("Quitar", color = RojoCerrada) }
+                            }
+                        }
+                    }
+                    OutlinedTextField(value = nombreProd, onValueChange = { nombreProd = it }, label = { Text("Nombre del producto") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = precioProd, onValueChange = { precioProd = it.filter { c -> c.isDigit() } }, label = { Text("Precio") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(value = descProd, onValueChange = { descProd = it }, label = { Text("Descripción") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    if (msgVendedor != null) Text(msgVendedor!!, color = RojoCerrada, style = MaterialTheme.typography.bodySmall)
+                    Button(onClick = {
+                        val precio = precioProd.toIntOrNull()
+                        when {
+                            nombreProd.isBlank() -> msgVendedor = "Ingresa el nombre del producto"
+                            precio == null || precio <= 0 -> msgVendedor = "Ingresa un precio válido"
+                            descProd.isBlank() -> msgVendedor = "Ingresa una descripción"
+                            else -> {
+                                store.agregarMiProducto(nombreProd, precio, descProd)
+                                nombreProd = ""; precioProd = ""; descProd = ""; msgVendedor = null
+                            }
+                        }
+                    }, colors = ButtonDefaults.buttonColors(containerColor = TealMarca, contentColor = Color.White)) {
+                        Text("Subir producto")
+                    }
+                }
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Resumen", fontWeight = FontWeight.Medium)
                 Text("Pedidos realizados: ${store.pedidos.size}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
@@ -693,15 +757,37 @@ private fun PerfilScreen(store: AppStore, onToggleNotificaciones: (Boolean) -> U
 }
 
 @Composable
-private fun MapaScreen(seleccionada: Cafeteria?, onSeleccionar: (Cafeteria) -> Unit) {
+private fun MapaScreen(
+    seleccionada: Cafeteria?,
+    store: AppStore,
+    onSeleccionar: (Cafeteria) -> Unit
+) {
     val context = LocalContext.current
     var seleccion by remember { mutableStateOf(seleccionada) }
-    LaunchedEffect(seleccionada?.id) { if (seleccionada != null) seleccion = seleccionada }
+    var vendedorSeleccionado by remember { mutableStateOf<VendedorAmbulante?>(null) }
+    var modoElegirUbicacion by remember { mutableStateOf(false) }
+    var pinTemporal by remember { mutableStateOf<GeoPoint?>(null) }
+    LaunchedEffect(seleccionada?.id) { if (seleccionada != null) { seleccion = seleccionada; vendedorSeleccionado = null } }
+
+    val campusCenter = GeoPoint(25.8135, -108.9855)
+    val campusBounds = org.osmdroid.util.BoundingBox(25.8185, -108.9800, 25.8090, -108.9915)
 
     Column(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxWidth().background(FondoHeader).padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().background(FondoHeader).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Mapa de cafeterías", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text("Establecimientos registrados en el campus (vista en tiempo real)", style = MaterialTheme.typography.bodySmall, color = Color(0xFF37474F))
+            Text("UAS Universidad Autónoma de Los Mochis (campus)", style = MaterialTheme.typography.bodySmall, color = Color(0xFF37474F))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = modoElegirUbicacion,
+                    onClick = { modoElegirUbicacion = !modoElegirUbicacion; if (!modoElegirUbicacion) pinTemporal = null },
+                    label = { Text(if (modoElegirUbicacion) "Toca el mapa para poner tu pin" else "Compartir mi ubicación (vendedor)", color = if (modoElegirUbicacion) Color.White else Color(0xFF102027)) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = TealMarca, containerColor = Color.White),
+                    border = FilterChipDefaults.filterChipBorder(enabled = true, selected = modoElegirUbicacion, borderColor = Color(0xFF78909C), selectedBorderColor = TealMarca)
+                )
+            }
+            if (modoElegirUbicacion) {
+                Text("Toca un punto dentro del campus para colocar tu pin y luego confirma.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF37474F))
+            }
         }
         Box(Modifier.fillMaxWidth().weight(1f)) {
             AndroidView(
@@ -711,12 +797,30 @@ private fun MapaScreen(seleccionada: Cafeteria?, onSeleccionar: (Cafeteria) -> U
                     MapView(ctx).apply {
                         setTileSource(TileSourceFactory.MAPNIK)
                         setMultiTouchControls(true)
-                        controller.setZoom(17.5)
-                        controller.setCenter(GeoPoint(24.7282, -107.3832))
+                        controller.setZoom(17.8)
+                        controller.setCenter(campusCenter)
+                        setScrollableAreaLimitDouble(campusBounds)
+                        minZoomLevel = 16.0
+                        maxZoomLevel = 20.0
                     }
                 },
                 update = { map ->
                     map.overlays.clear()
+
+                    val tapOverlay = org.osmdroid.views.overlay.MapEventsOverlay(object : org.osmdroid.events.MapEventsReceiver {
+                        override fun singleTapConfirmedHelper(p: GeoPoint?): Boolean {
+                            if (modoElegirUbicacion && p != null) {
+                                pinTemporal = GeoPoint(p.latitude, p.longitude)
+                                vendedorSeleccionado = null
+                                seleccion = null
+                                map.invalidate()
+                            }
+                            return false
+                        }
+                        override fun longPressHelper(p: GeoPoint?): Boolean = false
+                    })
+                    map.overlays.add(tapOverlay)
+
                     SampleData.cafeterias.forEach { caf ->
                         val marker = Marker(map)
                         marker.position = GeoPoint(caf.lat, caf.lng)
@@ -725,38 +829,104 @@ private fun MapaScreen(seleccionada: Cafeteria?, onSeleccionar: (Cafeteria) -> U
                         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                         marker.setOnMarkerClickListener { _, _ ->
                             seleccion = caf
+                            vendedorSeleccionado = null
                             map.controller.animateTo(GeoPoint(caf.lat, caf.lng))
                             marker.showInfoWindow()
                             true
                         }
                         map.overlays.add(marker)
                     }
-                    val focus = seleccion
-                    if (focus != null) {
-                        map.controller.animateTo(GeoPoint(focus.lat, focus.lng))
+
+                    store.vendedores.forEach { v ->
+                        val marker = Marker(map)
+                        marker.position = GeoPoint(v.lat, v.lng)
+                        marker.title = "Vendedor: ${v.nombre}"
+                        marker.subDescription = if (v.productos.isEmpty()) "Sin productos publicados" else v.productos.joinToString { it.nombre + " ($" + it.precio + ")" }
+                        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                        marker.setOnMarkerClickListener { _, _ ->
+                            vendedorSeleccionado = v
+                            seleccion = null
+                            map.controller.animateTo(GeoPoint(v.lat, v.lng))
+                            marker.showInfoWindow()
+                            true
+                        }
+                        map.overlays.add(marker)
                     }
+
+                    val tmp = pinTemporal
+                    if (tmp != null) {
+                        val marker = Marker(map)
+                        marker.position = tmp
+                        marker.title = "Mi ubicación (sin compartir)"
+                        marker.subDescription = "Confirma para compartirla como vendedor ambulante"
+                        marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
+                        map.overlays.add(marker)
+                        marker.showInfoWindow()
+                    }
+
+                    val focus = seleccion
+                    if (focus != null) map.controller.animateTo(GeoPoint(focus.lat, focus.lng))
                     map.invalidate()
                 },
                 modifier = Modifier.fillMaxSize()
             )
         }
 
-        val caf = seleccion
         Card(modifier = Modifier.fillMaxWidth().padding(12.dp), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(4.dp)) {
-            if (caf == null) {
-                Text("Toca un marcador para ver el establecimiento.", modifier = Modifier.padding(16.dp), color = Color(0xFF546E7A))
-            } else {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(caf.nombre, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
-                    Text(caf.direccion, style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
-                    Text(if (caf.abierta) "Abierta ahora" else "Cerrada", color = if (caf.abierta) VerdeAbierta else RojoCerrada, fontWeight = FontWeight.Medium)
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            when {
+                pinTemporal != null -> {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Ubicación seleccionada", fontWeight = FontWeight.SemiBold)
+                        Text("Lat: ${"%.5f".format(pinTemporal!!.latitude)}  Lng: ${"%.5f".format(pinTemporal!!.longitude)}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
+                        Text("Se compartirá como tu ubicación de vendedor ambulante dentro de la UAS Los Mochis.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF37474F))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { pinTemporal = null }) { Text("Cancelar", color = TealMarca) }
+                            Button(onClick = {
+                                val p = pinTemporal!!
+                                store.setMiUbicacion(p.latitude, p.longitude)
+                                store.setVendedorAmbulante(true)
+                                modoElegirUbicacion = false
+                                Toast.makeText(context, "Ubicación compartida", Toast.LENGTH_SHORT).show()
+                            }, colors = ButtonDefaults.buttonColors(containerColor = TealMarca, contentColor = Color.White)) { Text("Compartir ubicación") }
+                        }
+                    }
+                }
+                vendedorSeleccionado != null -> {
+                    val v = vendedorSeleccionado!!
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Vendedor ambulante: ${v.nombre}", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                        Text("Ubicación compartida en el campus", style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
+                        if (v.productos.isEmpty()) {
+                            Text("Este vendedor aún no ha subido productos.", style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
+                        } else {
+                            Text("Productos:", fontWeight = FontWeight.Medium)
+                            v.productos.forEach { prod ->
+                                Text("• ${prod.nombre} - $${prod.precio} (${prod.descripcion})", style = MaterialTheme.typography.bodySmall, color = Color(0xFF37474F))
+                            }
+                        }
                         OutlinedButton(onClick = {
-                            val uri = Uri.parse("geo:${caf.lat},${caf.lng}?q=${caf.lat},${caf.lng}(${Uri.encode(caf.nombre)})")
+                            val uri = Uri.parse("geo:${v.lat},${v.lng}?q=${v.lat},${v.lng}(${Uri.encode("Vendedor " + v.nombre)})")
                             context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                         }) { Text("Abrir en Maps", color = TealMarca) }
-                        Button(onClick = { onSeleccionar(caf) }, colors = ButtonDefaults.buttonColors(containerColor = TealMarca, contentColor = Color.White)) { Text("Ver menú") }
                     }
+                }
+                seleccion != null -> {
+                    val caf = seleccion!!
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(caf.nombre, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                        Text(caf.direccion, style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
+                        Text(if (caf.abierta) "Abierta ahora" else "Cerrada", color = if (caf.abierta) VerdeAbierta else RojoCerrada, fontWeight = FontWeight.Medium)
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = {
+                                val uri = Uri.parse("geo:${caf.lat},${caf.lng}?q=${caf.lat},${caf.lng}(${Uri.encode(caf.nombre)})")
+                                context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                            }) { Text("Abrir en Maps", color = TealMarca) }
+                            Button(onClick = { onSeleccionar(caf) }, colors = ButtonDefaults.buttonColors(containerColor = TealMarca, contentColor = Color.White)) { Text("Ver menú") }
+                        }
+                    }
+                }
+                else -> {
+                    Text("Toca una cafetería o vendedor en el mapa. Puedes compartir tu ubicación como vendedor ambulante.", modifier = Modifier.padding(16.dp), color = Color(0xFF546E7A))
                 }
             }
         }

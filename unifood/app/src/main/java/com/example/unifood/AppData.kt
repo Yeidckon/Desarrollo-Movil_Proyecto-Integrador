@@ -62,25 +62,61 @@ data class Pedido(
 
 data class Usuario(val nombre: String, val correo: String)
 
+data class ProductoVendedor(
+    val id: Long,
+    val nombre: String,
+    val precio: Int,
+    val descripcion: String,
+    val vendedor: String
+)
+
+data class VendedorAmbulante(
+    val nombre: String,
+    val lat: Double,
+    val lng: Double,
+    val productos: List<ProductoVendedor>
+)
+
 object SampleData {
+    // Coordenadas alrededor de la UAS Universidad Autónoma de Los Mochis (zona campus)
     val cafeterias = listOf(
-        Cafeteria("ing", "Cafetería de Ingeniería", 4.5, 18, "Edificio de Ingeniería, Campus Culiacán", true, listOf("Desayuno", "Comida Mexicana"), 35, 120, 0xFF8D6E63, 24.7277, -107.3836),
-        Cafeteria("ciencias", "Cafetería de Ciencias", 4.5, 18, "Edificio de Ciencias, Campus Culiacán", true, listOf("Desayuno", "Bebidas"), 25, 90, 0xFF6D8B74, 24.7288, -107.3818),
-        Cafeteria("central", "Cafetería Central", 4.0, 31, "Plaza central, Ciudad Universitaria", false, listOf("Comida Mexicana", "Bebidas"), 40, 150, 0xFF7986CB, 24.7268, -107.3825),
-        Cafeteria("derecho", "Snack Derecho", 4.2, 12, "Facultad de Derecho, Campus Culiacán", true, listOf("Desayuno", "Comida Mexicana"), 30, 85, 0xFFBCAAA4, 24.7295, -107.3845)
+        Cafeteria("ing", "Cafetería Ingeniería UAM", 4.5, 18, "Facultad de Ingeniería, UAS Los Mochis", true, listOf("Desayuno", "Comida Mexicana"), 35, 120, 0xFF8D6E63, 25.8138, -108.9858),
+        Cafeteria("enf", "Cafetería Enfermería UAM", 4.3, 12, "Facultad de Enfermería, UAS Los Mochis", true, listOf("Desayuno", "Bebidas"), 25, 90, 0xFF6D8B74, 25.8126, -108.9872),
+        Cafeteria("prepa1", "Cafetería Prepa UAM Norte", 4.1, 22, "Preparatoria UAS, zona norte, Los Mochis", true, listOf("Desayuno", "Bebidas"), 20, 80, 0xFF7986CB, 25.8152, -108.9845),
+        Cafeteria("prepa2", "Cafetería Prepa UAM Sur", 4.0, 15, "Preparatoria UAS, zona sur, Los Mochis", false, listOf("Comida Mexicana", "Bebidas"), 30, 95, 0xFFBCAAA4, 25.8146, -108.9869),
+        Cafeteria("med", "Cafetería Medicina UAM", 4.6, 20, "Facultad de Medicina, UAS Los Mochis", true, listOf("Desayuno", "Comida Mexicana"), 35, 110, 0xFF9575CD, 25.8120, -108.9848),
+        Cafeteria("der", "Cafetería Derecho UAM", 4.2, 10, "Facultad de Derecho, UAS Los Mochis", true, listOf("Desayuno", "Comida Mexicana"), 30, 100, 0xFF4DB6AC, 25.8132, -108.9835),
+        Cafeteria("ts", "Cafetería Trabajo Social UAM", 4.4, 9, "Facultad de Trabajo Social, UAS Los Mochis", true, listOf("Desayuno", "Bebidas"), 25, 85, 0xFFFFB74D, 25.8115, -108.9860)
     )
 
     val productos = listOf(
         Producto("p1", "ing", "Torta Cubana", 85, 4.0, "Más pedido en Ingeniería", 0xFFE57373),
         Producto("p2", "ing", "Burrito de Machaca", 55, 5.0, "Favorito de la semana", 0xFFFFB74D),
         Producto("p3", "ing", "Agua de Jamaica", 20, 4.3, "Bebida fresca", 0xFFCE93D8),
-        Producto("p4", "ciencias", "Café Americano", 25, 4.5, "Más pedido en Ciencias", 0xFFA1887F),
-        Producto("p5", "ciencias", "Ensalada César", 70, 4.0, "Ligera y fresca", 0xFF81C784),
-        Producto("p6", "ciencias", "Sandwich Integral", 45, 4.1, "Desayuno rápido", 0xFFFFCC80),
-        Producto("p7", "central", "Tacos Dorados", 50, 4.2, "Comida Mexicana", 0xFFFFB74D),
-        Producto("p8", "central", "Licuado de Fresa", 35, 4.4, "Bebida natural", 0xFFF48FB1),
-        Producto("p9", "derecho", "Molletes", 40, 4.0, "Desayuno clásico", 0xFFFFE082),
-        Producto("p10", "derecho", "Chilaquiles", 60, 4.6, "Especialidad", 0xFFA5D6A7)
+
+        Producto("p4", "enf", "Sándwich de Pollo", 45, 4.4, "Ligero y rápido", 0xFFA5D6A7),
+        Producto("p5", "enf", "Ensalada César", 70, 4.2, "Fresca del día", 0xFF81C784),
+        Producto("p6", "enf", "Café Americano", 25, 4.5, "Para tus guardias", 0xFFA1887F),
+
+        Producto("p7", "prepa1", "Molletes", 40, 4.1, "Desayuno clásico", 0xFFFFE082),
+        Producto("p8", "prepa1", "Licuado de Fresa", 35, 4.4, "Bebida natural", 0xFFF48FB1),
+        Producto("p9", "prepa1", "Hot Dog", 30, 4.0, "Snack rápido", 0xFFFFCC80),
+
+        Producto("p10", "prepa2", "Tacos Dorados", 50, 4.2, "Comida mexicana", 0xFFFFB74D),
+        Producto("p11", "prepa2", "Chilaquiles", 60, 4.6, "Especialidad", 0xFFA5D6A7),
+        Producto("p12", "prepa2", "Agua de Horchata", 20, 4.3, "Bebida fresca", 0xFFB3E5FC),
+
+        Producto("p13", "med", "Wrap de Pollo", 65, 4.5, "Saludable", 0xFFC5E1A5),
+        Producto("p14", "med", "Jugo Verde", 30, 4.3, "Natural", 0xFF80CBC4),
+        Producto("p15", "med", "Burrito de Machaca", 55, 4.7, "Favorito", 0xFFFFB74D),
+
+        Producto("p16", "der", "Sincronizadas", 55, 4.2, "Porción grande", 0xFFFFF59D),
+        Producto("p17", "der", "Café Latte", 35, 4.4, "Para estudiar", 0xFFBCAAA4),
+        Producto("p18", "der", "Torta Cubana", 85, 4.1, "Bien servida", 0xFFE57373),
+
+        Producto("p19", "ts", "Quesadillas", 40, 4.3, "Con queso", 0xFFFFE082),
+        Producto("p20", "ts", "Fruta de Temporada", 30, 4.5, "Fresca", 0xFFAED581),
+        Producto("p21", "ts", "Té Helado", 20, 4.0, "Refrescante", 0xFFB2EBF2)
     )
 
     fun productosDe(cafeteriaId: String) = productos.filter { it.cafeteriaId == cafeteriaId }
@@ -94,6 +130,12 @@ class AppStore(context: Context) {
         private set
     var notificacionesActivas by mutableStateOf(prefs.getBoolean("notificaciones", true))
         private set
+    var esVendedorAmbulante by mutableStateOf(prefs.getBoolean("es_vendedor", false))
+        private set
+    var miUbicacionLat by mutableStateOf<Double?>(prefs.getString("mi_lat", null)?.toDoubleOrNull())
+        private set
+    var miUbicacionLng by mutableStateOf<Double?>(prefs.getString("mi_lng", null)?.toDoubleOrNull())
+        private set
     val favoritos = mutableStateListOf<String>().also {
         it.addAll(prefs.getStringSet("favoritos", emptySet()) ?: emptySet())
     }
@@ -103,6 +145,26 @@ class AppStore(context: Context) {
         raw.lines().filter { it.contains("=") }.forEach { line ->
             val parts = line.split("=")
             if (parts.size == 2) runCatching { list.add(parts[0] to parts[1].toInt()) }
+        }
+    }
+    val misProductos = mutableStateListOf<ProductoVendedor>().also { list ->
+        val raw = prefs.getString("mis_productos", "") ?: ""
+        raw.lines().filter { it.isNotBlank() }.forEach { line ->
+            val p = line.split("|")
+            if (p.size >= 4) runCatching { list.add(ProductoVendedor(p[0].toLong(), unesc(p[1]), p[2].toInt(), unesc(p[3]), "")) }
+        }
+    }
+    val vendedores = mutableStateListOf<VendedorAmbulante>().also { list ->
+        val raw = prefs.getString("vendedores", "") ?: ""
+        raw.lines().filter { it.isNotBlank() }.forEach { line ->
+            val p = line.split("|")
+            // nombre|lat|lng|nombreProd~precio~desc;;...
+            if (p.size >= 3) runCatching {
+                val prods = if (p.size >= 4 && p[3].isNotBlank()) p[3].split(";;").filter { it.isNotBlank() }.mapNotNull { pr ->
+                    val x = pr.split("~"); if (x.size >= 3) ProductoVendedor(System.nanoTime(), unesc(x[0]), x[1].toInt(), unesc(x[2]), unesc(p[0])) else null
+                } else emptyList()
+                list.add(VendedorAmbulante(unesc(p[0]), p[1].toDouble(), p[2].toDouble(), prods))
+            }
         }
     }
 
@@ -143,6 +205,54 @@ class AppStore(context: Context) {
     fun logout() {
         usuario = null
         prefs.edit().remove("user_nombre").remove("user_correo").apply()
+    }
+
+    fun setVendedorAmbulante(activo: Boolean) {
+        esVendedorAmbulante = activo
+        prefs.edit().putBoolean("es_vendedor", activo).apply()
+        publicarMiVendedor()
+    }
+
+    fun setMiUbicacion(lat: Double, lng: Double) {
+        miUbicacionLat = lat
+        miUbicacionLng = lng
+        prefs.edit().putString("mi_lat", lat.toString()).putString("mi_lng", lng.toString()).apply()
+        publicarMiVendedor()
+    }
+
+    fun agregarMiProducto(nombre: String, precio: Int, descripcion: String) {
+        misProductos.add(ProductoVendedor(System.currentTimeMillis(), nombre.trim(), precio, descripcion.trim(), usuario?.nombre ?: "Vendedor"))
+        guardarMisProductos()
+        publicarMiVendedor()
+    }
+
+    fun eliminarMiProducto(id: Long) {
+        misProductos.removeAll { it.id == id }
+        guardarMisProductos()
+        publicarMiVendedor()
+    }
+
+    private fun guardarMisProductos() {
+        val raw = misProductos.joinToString("\n") { "${it.id}|${esc(it.nombre)}|${it.precio}|${esc(it.descripcion)}" }
+        prefs.edit().putString("mis_productos", raw).apply()
+    }
+
+    private fun guardarVendedores() {
+        val raw = vendedores.joinToString("\n") { v ->
+            val prods = v.productos.joinToString(";;") { "${esc(it.nombre)}~${it.precio}~${esc(it.descripcion)}" }
+            "${esc(v.nombre)}|${v.lat}|${v.lng}|$prods"
+        }
+        prefs.edit().putString("vendedores", raw).apply()
+    }
+
+    private fun publicarMiVendedor() {
+        val u = usuario ?: return
+        vendedores.removeAll { it.nombre == u.nombre }
+        if (esVendedorAmbulante && miUbicacionLat != null && miUbicacionLng != null) {
+            val prods = misProductos.map { it.copy(vendedor = u.nombre) }
+            vendedores.add(VendedorAmbulante(u.nombre, miUbicacionLat!!, miUbicacionLng!!, prods))
+        }
+        guardarVendedores()
     }
 
     fun setNotificaciones(activo: Boolean) {
