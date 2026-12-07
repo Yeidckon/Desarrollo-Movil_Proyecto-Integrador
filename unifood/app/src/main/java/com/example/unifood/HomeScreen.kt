@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.StarHalf
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Fastfood
@@ -535,7 +536,7 @@ private fun MenuPedidoSheet(
         ExposedDropdownMenuBox(expanded = pagoExpandido, onExpandedChange = { pagoExpandido = !pagoExpandido }) {
             OutlinedTextField(value = metodoPago, onValueChange = {}, readOnly = true, label = { Text("Selecciona método") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = pagoExpandido) },
-                modifier = Modifier.menuAnchor().fillMaxWidth(),
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = TealMarca, focusedLabelColor = TealMarca))
             ExposedDropdownMenu(expanded = pagoExpandido, onDismissRequest = { pagoExpandido = false }) {
                 metodosPago.forEach { metodo ->
@@ -939,7 +940,7 @@ private fun Estrellas(calificacion: Double, tamano: Dp = 16.dp) {
         for (i in 1..5) {
             val icono = when {
                 calificacion >= i -> Icons.Filled.Star
-                calificacion >= i - 0.5 -> Icons.Filled.StarHalf
+                calificacion >= i - 0.5 -> Icons.AutoMirrored.Filled.StarHalf
                 else -> Icons.Filled.StarBorder
             }
             Icon(icono, contentDescription = null, tint = EstrellaColor, modifier = Modifier.size(tamano))
