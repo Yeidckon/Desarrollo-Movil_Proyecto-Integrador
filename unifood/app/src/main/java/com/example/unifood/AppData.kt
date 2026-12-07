@@ -24,7 +24,9 @@ data class Cafeteria(
     val categorias: List<String>,
     val precioMin: Int,
     val precioMax: Int,
-    val color: Long
+    val color: Long,
+    val lat: Double,
+    val lng: Double
 )
 
 data class Producto(
@@ -62,10 +64,10 @@ data class Usuario(val nombre: String, val correo: String)
 
 object SampleData {
     val cafeterias = listOf(
-        Cafeteria("ing", "Cafetería de Ingeniería", 4.5, 18, "Edificio de Ingeniería, Campus", true, listOf("Desayuno", "Comida Mexicana"), 35, 120, 0xFF8D6E63),
-        Cafeteria("ciencias", "Cafetería de Ciencias", 4.5, 18, "Edificio de Ciencias, Campus", true, listOf("Desayuno", "Bebidas"), 25, 90, 0xFF6D8B74),
-        Cafeteria("central", "Cafetería Central", 4.0, 31, "Plaza central, Campus", false, listOf("Comida Mexicana", "Bebidas"), 40, 150, 0xFF7986CB),
-        Cafeteria("derecho", "Snack Derecho", 4.2, 12, "Facultad de Derecho, Campus", true, listOf("Desayuno", "Comida Mexicana"), 30, 85, 0xFFBCAAA4)
+        Cafeteria("ing", "Cafetería de Ingeniería", 4.5, 18, "Edificio de Ingeniería, Campus Culiacán", true, listOf("Desayuno", "Comida Mexicana"), 35, 120, 0xFF8D6E63, 24.7277, -107.3836),
+        Cafeteria("ciencias", "Cafetería de Ciencias", 4.5, 18, "Edificio de Ciencias, Campus Culiacán", true, listOf("Desayuno", "Bebidas"), 25, 90, 0xFF6D8B74, 24.7288, -107.3818),
+        Cafeteria("central", "Cafetería Central", 4.0, 31, "Plaza central, Ciudad Universitaria", false, listOf("Comida Mexicana", "Bebidas"), 40, 150, 0xFF7986CB, 24.7268, -107.3825),
+        Cafeteria("derecho", "Snack Derecho", 4.2, 12, "Facultad de Derecho, Campus Culiacán", true, listOf("Desayuno", "Comida Mexicana"), 30, 85, 0xFFBCAAA4, 24.7295, -107.3845)
     )
 
     val productos = listOf(
@@ -96,6 +98,13 @@ class AppStore(context: Context) {
         it.addAll(prefs.getStringSet("favoritos", emptySet()) ?: emptySet())
     }
     val pedidos = mutableStateListOf<Pedido>()
+    val calificaciones = mutableStateListOf<Pair<String, Int>>().also { list ->
+        val raw = prefs.getString("calificaciones", "") ?: ""
+        raw.lines().filter { it.contains("=") }.forEach { line ->
+            val parts = line.split("=")
+            if (parts.size == 2) runCatching { list.add(parts[0] to parts[1].toInt()) }
+        }
+    }
 
     init {
         val nombre = prefs.getString("user_nombre", null)
@@ -148,6 +157,14 @@ class AppStore(context: Context) {
 
     fun esFavorito(cafeteriaId: String) = cafeteriaId in favoritos
 
+    fun calificar(cafeteriaId: String, estrellas: Int) {
+        calificaciones.removeAll { it.first == cafeteriaId }
+        calificaciones.add(cafeteriaId to estrellas)
+        prefs.edit().putString("calificaciones", calificaciones.joinToString("\n") { "${it.first}=${it.second}" }).apply()
+    }
+
+    fun calificacionDe(cafeteriaId: String): Int = calificaciones.firstOrNull { it.first == cafeteriaId }?.second ?: 0
+
     fun agregarPedido(pedido: Pedido) {
         pedidos.add(0, pedido)
         guardarPedidos()
@@ -171,7 +188,6 @@ class AppStore(context: Context) {
     }
 
     private fun guardarPedidos() {
-        // formato simple: id|cafeteria|producto|cantidad|total|entrega|hora|fecha|metodo|estado
         val raw = pedidos.joinToString("\n") {
             listOf(it.id.toString(), esc(it.cafeteria), esc(it.producto), it.cantidad.toString(), it.total.toString(), esc(it.entrega), esc(it.hora), esc(it.fecha), esc(it.metodoPago), it.estado.name).joinToString("|")
         }
@@ -186,18 +202,7 @@ class AppStore(context: Context) {
             if (p.size >= 10) {
                 runCatching {
                     pedidos.add(
-                        Pedido(
-                            id = p[0].toLong(),
-                            cafeteria = unesc(p[1]),
-                            producto = unesc(p[2]),
-                            cantidad = p[3].toInt(),
-                            total = p[4].toInt(),
-                            entrega = unesc(p[5]),
-                            hora = unesc(p[6]),
-                            fecha = unesc(p[7]),
-                            metodoPago = unesc(p[8]),
-                            estado = EstadoPedido.valueOf(p[9])
-                        )
+                        Pedido(id = p[0].toLong(), cafeteria = unesc(p[1]), producto = unesc(p[2]), cantidad = p[3].toInt(), total = p[4].toInt(), entrega = unesc(p[5]), hora = unesc(p[6]), fecha = unesc(p[7]), metodoPago = unesc(p[8]), estado = EstadoPedido.valueOf(p[9]))
                     )
                 }
             }
@@ -238,4 +243,3 @@ class AppStore(context: Context) {
         const val CHANNEL_ID = "unifood_pedidos"
     }
 }
-
