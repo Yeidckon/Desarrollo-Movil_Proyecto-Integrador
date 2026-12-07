@@ -168,7 +168,7 @@ class AppStore(context: Context) {
     fun agregarPedido(pedido: Pedido) {
         pedidos.add(0, pedido)
         guardarPedidos()
-        notificar("Pedido recibido", "Tu pedido de ${pedido.producto} en ${pedido.cafeteria} fue recibido. Total \$${pedido.total}.")
+        notificar("Pedido recibido", "Tu pedido de ${pedido.producto} en ${pedido.cafeteria} fue recibido. Total $${pedido.total}.")
     }
 
     fun avanzarEstado(pedidoId: Long) {

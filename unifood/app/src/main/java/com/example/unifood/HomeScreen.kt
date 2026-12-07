@@ -139,7 +139,7 @@ fun HomeScreen() {
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        item { Text("${filtradas.size} cafeterÃ­a(s) encontrada(s)", style = MaterialTheme.typography.labelLarge, color = Color(0xFF37474F)) }
+                        item { Text("${filtradas.size} cafetería(s) encontrada(s)", style = MaterialTheme.typography.labelLarge, color = Color(0xFF37474F)) }
                         items(filtradas, key = { it.id }) { cafeteria ->
                             CafeteriaCard(
                                 cafeteria = cafeteria,
@@ -151,7 +151,7 @@ fun HomeScreen() {
                             )
                         }
                         if (filtradas.isEmpty()) {
-                            item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { Text("No hay cafeterÃ­as con esos filtros", color = Color(0xFF37474F)) } }
+                            item { Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { Text("No hay cafeterías con esos filtros", color = Color(0xFF37474F)) } }
                         }
                         item {
                             Spacer(Modifier.height(4.dp))
@@ -233,19 +233,19 @@ private fun LoginScreen(onLogin: (String, String) -> String?, onRegistro: (Strin
 
         Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
             Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(if (modoRegistro) "Crear cuenta" else "Iniciar sesiÃ³n", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+                Text(if (modoRegistro) "Crear cuenta" else "Iniciar sesión", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                 if (modoRegistro) {
                     OutlinedTextField(value = nombre, onValueChange = { nombre = it }, label = { Text("Nombre") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 }
                 OutlinedTextField(value = correo, onValueChange = { correo = it }, label = { Text("Correo") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("ContraseÃ±a") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = password, onValueChange = { password = it }, label = { Text("Contraseña") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 Button(
                     onClick = {
                         error = when {
                             modoRegistro && nombre.isBlank() -> "Ingresa tu nombre"
-                            !correo.contains("@") -> "Ingresa un correo vÃ¡lido"
-                            password.length < 4 -> "La contraseÃ±a debe tener al menos 4 caracteres"
+                            !correo.contains("@") -> "Ingresa un correo válido"
+                            password.length < 4 -> "La contraseña debe tener al menos 4 caracteres"
                             modoRegistro -> onRegistro(nombre, correo, password)
                             else -> onLogin(correo, password)
                         }
@@ -254,7 +254,7 @@ private fun LoginScreen(onLogin: (String, String) -> String?, onRegistro: (Strin
                     colors = ButtonDefaults.buttonColors(containerColor = TealMarca, contentColor = Color.White)
                 ) { Text(if (modoRegistro) "Registrarme" else "Entrar") }
                 TextButton(onClick = { modoRegistro = !modoRegistro; error = null }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                    Text(if (modoRegistro) "Â¿Ya tienes cuenta? Inicia sesiÃ³n" else "Â¿No tienes cuenta? RegÃ­strate", color = TealMarca)
+                    Text(if (modoRegistro) "¿Ya tienes cuenta? Inicia sesión" else "¿No tienes cuenta? Regístrate", color = TealMarca)
                 }
             }
         }
@@ -295,7 +295,7 @@ private fun Encabezado(
 
         OutlinedTextField(
             value = busqueda, onValueChange = onBusqueda,
-            placeholder = { Text("Buscar cafeterÃ­a por nombre...", color = Color(0xFF546E7A)) },
+            placeholder = { Text("Buscar cafetería por nombre...", color = Color(0xFF546E7A)) },
             leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TealMarca) },
             singleLine = true, shape = RoundedCornerShape(28.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -313,7 +313,7 @@ private fun Encabezado(
         }
 
         Column {
-            Text("Rango de precio: \$${rangoPrecio.start.toInt()} - \$${rangoPrecio.endInclusive.toInt()}", style = MaterialTheme.typography.labelLarge, color = Color(0xFF102027))
+            Text("Rango de precio: $${rangoPrecio.start.toInt()} - $${rangoPrecio.endInclusive.toInt()}", style = MaterialTheme.typography.labelLarge, color = Color(0xFF102027))
             RangeSlider(value = rangoPrecio, onValueChange = onRangoPrecio, valueRange = 0f..200f, steps = 19,
                 colors = SliderDefaults.colors(thumbColor = TealMarca, activeTrackColor = TealMarca, inactiveTrackColor = Color(0xFFB0BEC5)))
         }
@@ -365,7 +365,7 @@ private fun CafeteriaCard(
                     Spacer(Modifier.width(4.dp))
                     Text("${"%.1f".format(cafeteria.calificacion)} (${cafeteria.resenas})", style = MaterialTheme.typography.bodySmall, color = Color(0xFF37474F))
                 }
-                if (miCalificacion > 0) Text("Tu calificaciÃ³n: $miCalificacion â˜…", style = MaterialTheme.typography.labelSmall, color = DoradoMarca)
+                if (miCalificacion > 0) Text("Tu calificación: $miCalificacion ★", style = MaterialTheme.typography.labelSmall, color = DoradoMarca)
                 Row(verticalAlignment = Alignment.Top) {
                     Icon(Icons.Filled.Place, contentDescription = null, modifier = Modifier.size(14.dp), tint = Color(0xFF546E7A))
                     Spacer(Modifier.width(4.dp))
@@ -380,12 +380,12 @@ private fun CafeteriaCard(
                         TextButton(onClick = onUbicacion, contentPadding = PaddingValues(horizontal = 8.dp)) {
                             Icon(Icons.Filled.Map, null, modifier = Modifier.size(16.dp), tint = TealMarca)
                             Spacer(Modifier.width(2.dp))
-                            Text("UbicaciÃ³n", color = TealMarca, style = MaterialTheme.typography.labelMedium)
+                            Text("Ubicación", color = TealMarca, style = MaterialTheme.typography.labelMedium)
                         }
                         Button(onClick = onVerMenu,
                             colors = ButtonDefaults.buttonColors(containerColor = BotonMenu, contentColor = Color.White),
                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), modifier = Modifier.height(36.dp)) {
-                            Text("Ver menÃº")
+                            Text("Ver menú")
                         }
                     }
                 }
@@ -424,7 +424,7 @@ private fun MenuPedidoSheet(
 ) {
     var productoSeleccionado by remember { mutableStateOf(productos.first()) }
     var cantidad by remember { mutableIntStateOf(1) }
-    val opcionesEntrega = listOf("RecolecciÃ³n en sitio", "Entrega")
+    val opcionesEntrega = listOf("Recolección en sitio", "Entrega")
     var entregaSeleccionada by remember { mutableStateOf(opcionesEntrega[0]) }
     var mostrarTimePicker by remember { mutableStateOf(false) }
     val timePickerState = rememberTimePickerState(initialHour = 13, initialMinute = 30, is24Hour = true)
@@ -455,7 +455,7 @@ private fun MenuPedidoSheet(
             }
         }
 
-        // CalificaciÃ³n del lugar
+        // Calificación del lugar
         Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF7FBFC)), shape = RoundedCornerShape(12.dp)) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Califica este lugar", fontWeight = FontWeight.Medium)
@@ -467,19 +467,19 @@ private fun MenuPedidoSheet(
                         }
                     }
                     Spacer(Modifier.width(8.dp))
-                    Text(if (miCalificacion > 0) "Tu calificaciÃ³n: $miCalificacion" else "Toca una estrella", style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
+                    Text(if (miCalificacion > 0) "Tu calificación: $miCalificacion" else "Toca una estrella", style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
                 }
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onVerUbicacion) {
-                Icon(Icons.Filled.Place, null, tint = TealMarca); Spacer(Modifier.width(6.dp)); Text("Ver ubicaciÃ³n", color = TealMarca)
+                Icon(Icons.Filled.Place, null, tint = TealMarca); Spacer(Modifier.width(6.dp)); Text("Ver ubicación", color = TealMarca)
             }
         }
 
         HorizontalDivider()
-        Text("MenÃº", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+        Text("Menú", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         productos.forEach { p ->
             val selected = productoSeleccionado.id == p.id
             Card(
@@ -523,17 +523,17 @@ private fun MenuPedidoSheet(
 
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
             Column(modifier = Modifier.weight(1f)) {
-                Text("Programar con anticipaciÃ³n", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
-                Text("Elige una fecha para otro dÃ­a", style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
+                Text("Programar con anticipación", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+                Text("Elige una fecha para otro día", style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
             }
             Switch(checked = programar, onCheckedChange = { programar = it })
         }
         if (programar) { OutlinedButton(onClick = { mostrarDatePicker = true }) { Text("Fecha: $fechaTexto", color = TealMarca) } }
 
         HorizontalDivider()
-        Text("MÃ©todo de pago", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+        Text("Método de pago", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
         ExposedDropdownMenuBox(expanded = pagoExpandido, onExpandedChange = { pagoExpandido = !pagoExpandido }) {
-            OutlinedTextField(value = metodoPago, onValueChange = {}, readOnly = true, label = { Text("Selecciona mÃ©todo") },
+            OutlinedTextField(value = metodoPago, onValueChange = {}, readOnly = true, label = { Text("Selecciona método") },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = pagoExpandido) },
                 modifier = Modifier.menuAnchor().fillMaxWidth(),
                 colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = TealMarca, focusedLabelColor = TealMarca))
@@ -545,7 +545,7 @@ private fun MenuPedidoSheet(
         }
 
         if (!cafeteria.abierta) {
-            Text("Esta cafeterÃ­a estÃ¡ cerrada por ahora. Puedes programar tu pedido.", color = RojoCerrada, style = MaterialTheme.typography.bodySmall)
+            Text("Esta cafetería está cerrada por ahora. Puedes programar tu pedido.", color = RojoCerrada, style = MaterialTheme.typography.bodySmall)
         }
 
         Button(
@@ -560,7 +560,7 @@ private fun MenuPedidoSheet(
             modifier = Modifier.fillMaxWidth().height(52.dp),
             colors = ButtonDefaults.buttonColors(containerColor = TealMarca, contentColor = Color.White),
             enabled = (!programar || fechaSeleccionadaMillis != null)
-        ) { Text("Confirmar y pagar  â€¢  $${total}", fontWeight = FontWeight.SemiBold) }
+        ) { Text("Confirmar y pagar  •  $${total}", fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(16.dp))
     }
 
@@ -586,7 +586,7 @@ private fun PedidosScreen(store: AppStore) {
         Spacer(Modifier.height(8.dp))
         if (store.pedidos.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("AÃºn no tienes pedidos.\nExplora cafeterÃ­as y haz tu primer pedido.", color = Color(0xFF546E7A), textAlign = TextAlign.Center)
+                Text("Aún no tienes pedidos.\nExplora cafeterías y haz tu primer pedido.", color = Color(0xFF546E7A), textAlign = TextAlign.Center)
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -599,7 +599,7 @@ private fun PedidosScreen(store: AppStore) {
                                 EstadoChip(pedido.estado)
                             }
                             Text("${pedido.cantidad} x ${pedido.producto}", style = MaterialTheme.typography.bodyMedium)
-                            Text("${pedido.entrega} â€¢ ${pedido.hora} â€¢ ${pedido.fecha}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
+                            Text("${pedido.entrega} • ${pedido.hora} • ${pedido.fecha}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
                             Text("Pago: ${pedido.metodoPago}", style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                 Text("Total: $${pedido.total}", color = TealMarca, fontWeight = FontWeight.Bold)
@@ -637,7 +637,7 @@ private fun FavoritosScreen(store: AppStore, onVerMenu: (Cafeteria) -> Unit, onU
         Spacer(Modifier.height(8.dp))
         if (favs.isEmpty()) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text("No tienes cafeterÃ­as favoritas.\nMarca el corazÃ³n en Inicio.", color = Color(0xFF546E7A), textAlign = TextAlign.Center)
+                Text("No tienes cafeterías favoritas.\nMarca el corazón en Inicio.", color = Color(0xFF546E7A), textAlign = TextAlign.Center)
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -672,7 +672,7 @@ private fun PerfilScreen(store: AppStore, onToggleNotificaciones: (Boolean) -> U
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text("Notificaciones del pedido", fontWeight = FontWeight.Medium)
-                    Text(if (store.notificacionesActivas) "RecibirÃ¡s avisos del estado" else "Notificaciones desactivadas",
+                    Text(if (store.notificacionesActivas) "Recibirás avisos del estado" else "Notificaciones desactivadas",
                         style = MaterialTheme.typography.bodySmall, color = Color(0xFF546E7A))
                 }
                 Switch(checked = store.notificacionesActivas, onCheckedChange = onToggleNotificaciones)
@@ -688,7 +688,7 @@ private fun PerfilScreen(store: AppStore, onToggleNotificaciones: (Boolean) -> U
         }
 
         Spacer(Modifier.height(8.dp))
-        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Cerrar sesiÃ³n", color = TealMarca) }
+        OutlinedButton(onClick = onLogout, modifier = Modifier.fillMaxWidth()) { Text("Cerrar sesión", color = TealMarca) }
     }
 }
 
@@ -700,7 +700,7 @@ private fun MapaScreen(seleccionada: Cafeteria?, onSeleccionar: (Cafeteria) -> U
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxWidth().background(FondoHeader).padding(16.dp)) {
-            Text("Mapa de cafeterÃ­as", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+            Text("Mapa de cafeterías", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text("Establecimientos registrados en el campus (vista en tiempo real)", style = MaterialTheme.typography.bodySmall, color = Color(0xFF37474F))
         }
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -721,7 +721,7 @@ private fun MapaScreen(seleccionada: Cafeteria?, onSeleccionar: (Cafeteria) -> U
                         val marker = Marker(map)
                         marker.position = GeoPoint(caf.lat, caf.lng)
                         marker.title = caf.nombre
-                        marker.subDescription = (if (caf.abierta) "Abierta" else "Cerrada") + " â€¢ " + caf.direccion
+                        marker.subDescription = (if (caf.abierta) "Abierta" else "Cerrada") + " • " + caf.direccion
                         marker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
                         marker.setOnMarkerClickListener { _, _ ->
                             seleccion = caf
@@ -755,7 +755,7 @@ private fun MapaScreen(seleccionada: Cafeteria?, onSeleccionar: (Cafeteria) -> U
                             val uri = Uri.parse("geo:${caf.lat},${caf.lng}?q=${caf.lat},${caf.lng}(${Uri.encode(caf.nombre)})")
                             context.startActivity(Intent(Intent.ACTION_VIEW, uri))
                         }) { Text("Abrir en Maps", color = TealMarca) }
-                        Button(onClick = { onSeleccionar(caf) }, colors = ButtonDefaults.buttonColors(containerColor = TealMarca, contentColor = Color.White)) { Text("Ver menÃº") }
+                        Button(onClick = { onSeleccionar(caf) }, colors = ButtonDefaults.buttonColors(containerColor = TealMarca, contentColor = Color.White)) { Text("Ver menú") }
                     }
                 }
             }
