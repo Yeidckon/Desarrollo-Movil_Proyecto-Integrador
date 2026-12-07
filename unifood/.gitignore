@@ -13,3 +13,9 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Secretos de firma: nunca se versionan
+*.jks
+*.keystore
+keystore.properties
+.env
