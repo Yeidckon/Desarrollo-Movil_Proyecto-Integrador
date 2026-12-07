@@ -534,7 +534,7 @@ private fun PedidoSheet(cafeteria: Cafeteria, onConfirmar: (String) -> Unit) {
 }
 
 @Composable
-private fun PerfilScreen(notificacionesActivas: Boolean, onToggleNotificaciones: () -> Unit) {
+private fun PerfilScreen(notificacionesActivas: Boolean, onToggleNotificaciones: (Boolean) -> Unit) {
     // Req 9: Switch para notificaciones
     Column(
         modifier = Modifier.fillMaxSize().padding(20.dp),
@@ -573,7 +573,7 @@ private fun PerfilScreen(notificacionesActivas: Boolean, onToggleNotificaciones:
                         color = Color.Gray
                     )
                 }
-                Switch(checked = notificacionesActivas, onCheckedChange = { onToggleNotificaciones() })
+                Switch(checked = notificacionesActivas, onCheckedChange = onToggleNotificaciones)
             }
         }
     }
