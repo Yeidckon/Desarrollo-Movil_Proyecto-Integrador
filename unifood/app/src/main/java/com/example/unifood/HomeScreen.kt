@@ -1,4 +1,4 @@
-package com.example.unifood
+﻿package com.example.unifood
 
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -6,13 +6,17 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Fastfood
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Restaurant
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Star
@@ -37,62 +41,81 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.unifood.ui.theme.DoradoMarca
+import com.example.unifood.ui.theme.FondoHeader
+import com.example.unifood.ui.theme.FondoPantalla
+import com.example.unifood.ui.theme.RojoCerrada
+import com.example.unifood.ui.theme.TealMarca
+import com.example.unifood.ui.theme.VerdeAbierta
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
-// ---------- Colores ----------
-private val FondoHeader = Color(0xFFD9ECF4)
-private val FondoPantalla = Color(0xFFFAFAFA)
-private val TealMarca = Color(0xFF1F6F7A)
-private val DoradoMarca = Color(0xFFC8963E)
-private val VerdeAbierta = Color(0xFF1B7F3B)
-private val RojoCerrada = Color(0xFFC62828)
-private val ChipTeal = Color(0xFF6BB3BA)
-private val ChipTealClaro = Color(0xFFA8D8D4)
-private val ChipNaranja = Color(0xFFFFB07C)
-private val ChipAmarillo = Color(0xFFFFC77D)
 private val EstrellaColor = Color(0xFFF5B301)
 private val BotonMenu = Color(0xFFCDE7F0)
 
-// ---------- Modelos y datos de ejemplo ----------
 data class Cafeteria(
     val nombre: String,
     val calificacion: Double,
     val resenas: Int,
     val direccion: String,
     val abierta: Boolean,
+    val categorias: List<String>,
+    val precioMin: Int,
+    val precioMax: Int,
     val color: Color
 )
 
 data class Producto(
     val nombre: String,
+    val precio: Int,
     val calificacion: Double,
     val etiqueta: String,
     val color: Color
 )
 
 private val cafeterias = listOf(
-    Cafeteria("Cafetería de Ingeniería", 4.5, 18, "Edificio de Ingeniería, Campus", true, Color(0xFF8D6E63)),
-    Cafeteria("Cafetería de Ciencias", 4.5, 18, "Edificio de Ciencias, Campus", true, Color(0xFF6D8B74)),
-    Cafeteria("Cafetería Central", 4.0, 31, "Plaza central, Campus", false, Color(0xFF7986CB))
+    Cafeteria("Cafetería de Ingeniería", 4.5, 18, "Edificio de Ingeniería, Campus", true, listOf("Desayuno", "Comida Mexicana"), 35, 120, Color(0xFF8D6E63)),
+    Cafeteria("Cafetería de Ciencias", 4.5, 18, "Edificio de Ciencias, Campus", true, listOf("Desayuno", "Bebidas"), 25, 90, Color(0xFF6D8B74)),
+    Cafeteria("Cafetería Central", 4.0, 31, "Plaza central, Campus", false, listOf("Comida Mexicana", "Bebidas"), 40, 150, Color(0xFF7986CB)),
+    Cafeteria("Snack Derecho", 4.2, 12, "Facultad de Derecho, Campus", true, listOf("Desayuno", "Comida Mexicana"), 30, 85, Color(0xFFBCAAA4))
 )
 
 private val productos = listOf(
-    Producto("Torta Cubana", 4.0, "Más pedido en Ingeniería", Color(0xFFE57373)),
-    Producto("Ensalada César", 4.0, "Por precio", Color(0xFF81C784)),
-    Producto("Café Americano", 4.5, "Más pedido en Ciencias", Color(0xFFA1887F)),
-    Producto("Burrito de Machaca", 5.0, "Favorito de la semana", Color(0xFFFFB74D))
+    Producto("Torta Cubana", 85, 4.0, "Más pedido en Ingeniería", Color(0xFFE57373)),
+    Producto("Ensalada César", 70, 4.0, "Por precio", Color(0xFF81C784)),
+    Producto("Café Americano", 25, 4.5, "Más pedido en Ciencias", Color(0xFFA1887F)),
+    Producto("Burrito de Machaca", 55, 5.0, "Favorito de la semana", Color(0xFFFFB74D))
 )
 
-// ---------- Pantalla principal ----------
+private val filtrosCategoria = listOf("Desayuno", "Comida Mexicana", "Bebidas")
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen() {
     val context = LocalContext.current
     var busqueda by remember { mutableStateOf("") }
-    var seleccionados by remember {
-        mutableStateOf(setOf("Abierta", "Menos de \$100", "Desayuno"))
-    }
+    var filtroAbierta by remember { mutableStateOf(false) }
+    var filtroCerrada by remember { mutableStateOf(false) }
+    var categoriasSeleccionadas by remember { mutableStateOf(setOf<String>()) }
+    var rangoPrecio by remember { mutableStateOf(20f..160f) }
     var tabActual by remember { mutableIntStateOf(0) }
+    var notificacionesActivas by remember { mutableStateOf(true) }
 
-    val filtradas = cafeterias.filter { it.nombre.contains(busqueda, ignoreCase = true) }
+    var cafeteriaSeleccionada by remember { mutableStateOf<Cafeteria?>(null) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    val filtradas = cafeterias.filter { c ->
+        val matchNombre = c.nombre.contains(busqueda, ignoreCase = true)
+        val matchEstado = when {
+            filtroAbierta && !filtroCerrada -> c.abierta
+            !filtroAbierta && filtroCerrada -> !c.abierta
+            else -> true
+        }
+        val matchCategoria = categoriasSeleccionadas.isEmpty() || c.categorias.any { it in categoriasSeleccionadas }
+        val matchPrecio = c.precioMin <= rangoPrecio.endInclusive.toInt() && c.precioMax >= rangoPrecio.start.toInt()
+        matchNombre && matchEstado && matchCategoria && matchPrecio
+    }
 
     Scaffold(
         containerColor = FondoPantalla,
@@ -100,74 +123,102 @@ fun HomeScreen() {
         bottomBar = { BarraInferior(tabActual) { tabActual = it } }
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-
             Encabezado(
                 busqueda = busqueda,
                 onBusqueda = { busqueda = it },
-                seleccionados = seleccionados,
-                onChip = { chip ->
-                    seleccionados =
-                        if (chip in seleccionados) seleccionados - chip else seleccionados + chip
-                }
+                filtroAbierta = filtroAbierta,
+                onToggleAbierta = { filtroAbierta = !filtroAbierta },
+                filtroCerrada = filtroCerrada,
+                onToggleCerrada = { filtroCerrada = !filtroCerrada },
+                categoriasSeleccionadas = categoriasSeleccionadas,
+                onToggleCategoria = { cat ->
+                    categoriasSeleccionadas = if (cat in categoriasSeleccionadas) categoriasSeleccionadas - cat else categoriasSeleccionadas + cat
+                },
+                rangoPrecio = rangoPrecio,
+                onRangoPrecio = { rangoPrecio = it }
             )
 
-            if (tabActual != 0) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Próximamente")
-                }
-            } else {
-                LazyColumn(
-                    modifier = Modifier.fillMaxSize(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(filtradas, key = { it.nombre }) { cafeteria ->
-                        CafeteriaCard(cafeteria) {
-                            Toast.makeText(context, "Menú de ${cafeteria.nombre}", Toast.LENGTH_SHORT).show()
+            when (tabActual) {
+                0 -> {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        item {
+                            Text(
+                                "${filtradas.size} cafetería(s) encontrada(s)",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.Gray
+                            )
+                        }
+                        items(filtradas, key = { it.nombre }) { cafeteria ->
+                            CafeteriaCard(cafeteria) { cafeteriaSeleccionada = cafeteria }
+                        }
+                        if (filtradas.isEmpty()) {
+                            item {
+                                Box(modifier = Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                                    Text("No hay cafeterías con esos filtros")
+                                }
+                            }
+                        }
+                        item {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("Recomendaciones inteligentes", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Medium)
+                            Text("Productos más pedidos", style = MaterialTheme.typography.bodyMedium)
+                        }
+                        item {
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                items(productos) { producto -> ProductoCard(producto) }
+                            }
                         }
                     }
-
-                    item {
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            "Recomendaciones Inteligentes",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Medium
-                        )
-                        Text("Productos más pedidos", style = MaterialTheme.typography.bodyMedium)
-                    }
-
-                    item {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            items(productos) { producto -> ProductoCard(producto) }
-                        }
-                    }
                 }
+                1 -> PantallaPlaceholder("Tus pedidos aparecerán aquí")
+                2 -> PantallaPlaceholder("Tus favoritos aparecerán aquí")
+                3 -> PerfilScreen(notificacionesActivas = notificacionesActivas, onToggleNotificaciones = { notificacionesActivas = it })
             }
+        }
+    }
+
+    if (cafeteriaSeleccionada != null) {
+        ModalBottomSheet(
+            onDismissRequest = { cafeteriaSeleccionada = null },
+            sheetState = sheetState,
+            containerColor = Color.White
+        ) {
+            PedidoSheet(
+                cafeteria = cafeteriaSeleccionada!!,
+                onConfirmar = { resumen ->
+                    cafeteriaSeleccionada = null
+                    Toast.makeText(context, resumen, Toast.LENGTH_LONG).show()
+                }
+            )
         }
     }
 }
 
-// ---------- Encabezado: logo, buscador y chips ----------
 @Composable
 private fun Encabezado(
     busqueda: String,
     onBusqueda: (String) -> Unit,
-    seleccionados: Set<String>,
-    onChip: (String) -> Unit
+    filtroAbierta: Boolean,
+    onToggleAbierta: () -> Unit,
+    filtroCerrada: Boolean,
+    onToggleCerrada: () -> Unit,
+    categoriasSeleccionadas: Set<String>,
+    onToggleCategoria: (String) -> Unit,
+    rangoPrecio: ClosedFloatingPointRange<Float>,
+    onRangoPrecio: (ClosedFloatingPointRange<Float>) -> Unit
 ) {
-    val fila1 = listOf("Abierta" to ChipTeal, "Menos de \$100" to ChipTealClaro, "Desayuno" to ChipAmarillo)
-    val fila2 = listOf("Comida Mexicana (2)" to ChipNaranja, "Entrega Rápida (4)" to ChipTealClaro)
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .background(FondoHeader)
             .statusBarsPadding()
             .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
-        // Logo (reemplaza el ícono por tu logo en res/drawable)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier.size(40.dp).clip(CircleShape).background(Color.White),
@@ -185,12 +236,11 @@ private fun Encabezado(
             )
         }
 
-        // Buscador
         OutlinedTextField(
             value = busqueda,
             onValueChange = onBusqueda,
             placeholder = { Text("Buscar cafetería por nombre...") },
-            trailingIcon = { Icon(Icons.Filled.Search, contentDescription = "Buscar") },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
             singleLine = true,
             shape = RoundedCornerShape(28.dp),
             colors = OutlinedTextFieldDefaults.colors(
@@ -202,41 +252,52 @@ private fun Encabezado(
             modifier = Modifier.fillMaxWidth()
         )
 
-        // Dos filas de chips con scroll horizontal
+        // Req 2: FilterChips estado + categoría (selección múltiple no excluyente)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(fila1) { (texto, color) ->
-                ChipFiltro(texto, color, texto in seleccionados) { onChip(texto) }
+            item {
+                FilterChip(
+                    selected = filtroAbierta,
+                    onClick = onToggleAbierta,
+                    label = { Text("Abierta") },
+                    leadingIcon = if (filtroAbierta) { { Icon(Icons.Filled.Check, null, modifier = Modifier.size(16.dp)) } } else null
+                )
+            }
+            item {
+                FilterChip(
+                    selected = filtroCerrada,
+                    onClick = onToggleCerrada,
+                    label = { Text("Cerrada") },
+                    leadingIcon = if (filtroCerrada) { { Icon(Icons.Filled.Check, null, modifier = Modifier.size(16.dp)) } } else null
+                )
+            }
+            items(filtrosCategoria) { cat ->
+                val selected = cat in categoriasSeleccionadas
+                FilterChip(
+                    selected = selected,
+                    onClick = { onToggleCategoria(cat) },
+                    label = { Text(cat) },
+                    leadingIcon = if (selected) { { Icon(Icons.Filled.Check, null, modifier = Modifier.size(16.dp)) } } else null
+                )
             }
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(fila2) { (texto, color) ->
-                ChipFiltro(texto, color, texto in seleccionados) { onChip(texto) }
-            }
+
+        // Req 8: RangeSlider para rango de precio
+        Column {
+            Text(
+                "Rango de precio: \$${rangoPrecio.start.toInt()} - \$${rangoPrecio.endInclusive.toInt()}",
+                style = MaterialTheme.typography.labelLarge
+            )
+            RangeSlider(
+                value = rangoPrecio,
+                onValueChange = onRangoPrecio,
+                valueRange = 0f..200f,
+                steps = 19,
+                colors = SliderDefaults.colors(thumbColor = TealMarca, activeTrackColor = TealMarca)
+            )
         }
     }
 }
 
-@Composable
-private fun ChipFiltro(texto: String, color: Color, seleccionado: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(50),
-        color = if (seleccionado) color else color.copy(alpha = 0.4f)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (seleccionado) {
-                Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-            }
-            Text(texto, style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
-// ---------- Tarjeta de cafetería ----------
 @Composable
 private fun CafeteriaCard(cafeteria: Cafeteria, onVerMenu: () -> Unit) {
     Card(
@@ -246,32 +307,25 @@ private fun CafeteriaCard(cafeteria: Cafeteria, onVerMenu: () -> Unit) {
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
     ) {
         Row(modifier = Modifier.padding(8.dp)) {
-            // Reemplaza por la foto real (ver instrucciones abajo)
             FotoPlaceholder(
                 color = cafeteria.color,
                 icono = Icons.Filled.Restaurant,
-                modifier = Modifier.size(width = 96.dp, height = 108.dp).clip(RoundedCornerShape(12.dp))
+                modifier = Modifier.size(width = 96.dp, height = 118.dp).clip(RoundedCornerShape(12.dp))
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    cafeteria.nombre,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
+                Text(cafeteria.nombre, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Estrellas(cafeteria.calificacion)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text(
-                        "${cafeteria.calificacion.toString().replace('.', ',')} (${cafeteria.resenas})",
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    Text("${"%.1f".format(cafeteria.calificacion)} (${cafeteria.resenas})", style = MaterialTheme.typography.bodySmall)
                 }
                 Row(verticalAlignment = Alignment.Top) {
                     Icon(Icons.Filled.Place, contentDescription = null, modifier = Modifier.size(14.dp))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(cafeteria.direccion, style = MaterialTheme.typography.bodySmall, maxLines = 2)
                 }
+                Text("\$${cafeteria.precioMin} - \$${cafeteria.precioMax}", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
                 Spacer(modifier = Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -289,7 +343,7 @@ private fun CafeteriaCard(cafeteria: Cafeteria, onVerMenu: () -> Unit) {
                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp),
                         modifier = Modifier.height(36.dp)
                     ) {
-                        Text("Ver Menú")
+                        Text("Ver menú")
                     }
                 }
             }
@@ -297,7 +351,6 @@ private fun CafeteriaCard(cafeteria: Cafeteria, onVerMenu: () -> Unit) {
     }
 }
 
-// ---------- Tarjeta de producto ----------
 @Composable
 private fun ProductoCard(producto: Producto) {
     Card(
@@ -313,12 +366,8 @@ private fun ProductoCard(producto: Producto) {
                 modifier = Modifier.fillMaxWidth().height(90.dp)
             )
             Column(modifier = Modifier.padding(8.dp)) {
-                Text(
-                    producto.nombre,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                )
+                Text(producto.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text("\$${producto.precio}", style = MaterialTheme.typography.bodySmall, color = TealMarca, fontWeight = FontWeight.SemiBold)
                 Estrellas(producto.calificacion, tamano = 14.dp)
                 Text(producto.etiqueta, style = MaterialTheme.typography.labelSmall, maxLines = 1)
             }
@@ -326,7 +375,217 @@ private fun ProductoCard(producto: Producto) {
     }
 }
 
-// ---------- Componentes reutilizables ----------
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun PedidoSheet(cafeteria: Cafeteria, onConfirmar: (String) -> Unit) {
+    // Req 3: cantidad con stepper
+    var cantidad by remember { mutableIntStateOf(1) }
+    // Req 4: forma de entrega (RadioButtons)
+    val opcionesEntrega = listOf("Recolección en sitio", "Entrega")
+    var entregaSeleccionada by remember { mutableStateOf(opcionesEntrega[0]) }
+    // Req 5: hora (TimePicker)
+    var mostrarTimePicker by remember { mutableStateOf(false) }
+    val timePickerState = rememberTimePickerState(initialHour = 13, initialMinute = 30, is24Hour = true)
+    // Req 6: fecha (DatePicker)
+    var programar by remember { mutableStateOf(false) }
+    var mostrarDatePicker by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState(initialSelectedDateMillis = System.currentTimeMillis() + 86_400_000L)
+    var fechaSeleccionadaMillis by remember { mutableStateOf<Long?>(null) }
+    // Req 7: método de pago (ExposedDropdownMenu)
+    val metodosPago = listOf("Tarjeta guardada", "Efectivo", "Transferencia")
+    var metodoPago by remember { mutableStateOf(metodosPago[0]) }
+    var pagoExpandido by remember { mutableStateOf(false) }
+
+    val producto = productos.first()
+    val total = producto.precio * cantidad
+    val horaTexto = "%02d:%02d".format(timePickerState.hour, timePickerState.minute)
+    val fechaTexto = fechaSeleccionadaMillis?.let { formatDate(it) } ?: "Seleccionar fecha"
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("Pedido en ${cafeteria.nombre}", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
+        Text("Producto: ${producto.nombre}  •  \$${producto.precio} c/u", style = MaterialTheme.typography.bodyMedium, color = Color.Gray)
+
+        // Req 3: Stepper
+        Text("Cantidad", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            FilledTonalIconButton(onClick = { if (cantidad > 1) cantidad-- }, enabled = cantidad > 1) {
+                Icon(Icons.Filled.Remove, contentDescription = "Disminuir")
+            }
+            Text(
+                "$cantidad",
+                modifier = Modifier.widthIn(min = 48.dp),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center
+            )
+            FilledTonalIconButton(onClick = { if (cantidad < 10) cantidad++ }, enabled = cantidad < 10) {
+                Icon(Icons.Filled.Add, contentDescription = "Aumentar")
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Text("Total: \$${total}", style = MaterialTheme.typography.titleMedium, color = TealMarca, fontWeight = FontWeight.Bold)
+        }
+
+        HorizontalDivider()
+
+        // Req 4: RadioButtons forma de entrega
+        Text("Forma de entrega", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+        opcionesEntrega.forEach { opcion ->
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp)
+            ) {
+                RadioButton(selected = entregaSeleccionada == opcion, onClick = { entregaSeleccionada = opcion })
+                Spacer(modifier = Modifier.width(4.dp))
+                Text(opcion)
+            }
+        }
+
+        HorizontalDivider()
+
+        // Req 5: TimePicker
+        Text("Hora estimada", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+        OutlinedButton(onClick = { mostrarTimePicker = true }) {
+            Text("Hora: $horaTexto")
+        }
+
+        // Req 6: DatePicker (programar con anticipación)
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Programar con anticipación", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+                Text("Elige una fecha para otro día", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+            }
+            Switch(checked = programar, onCheckedChange = { programar = it })
+        }
+        if (programar) {
+            OutlinedButton(onClick = { mostrarDatePicker = true }) {
+                Text("Fecha: $fechaTexto")
+            }
+        }
+
+        HorizontalDivider()
+
+        // Req 7: ExposedDropdownMenu método de pago
+        Text("Método de pago", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Medium)
+        ExposedDropdownMenuBox(expanded = pagoExpandido, onExpandedChange = { pagoExpandido = !pagoExpandido }) {
+            OutlinedTextField(
+                value = metodoPago,
+                onValueChange = {},
+                readOnly = true,
+                label = { Text("Selecciona método") },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = pagoExpandido) },
+                modifier = Modifier.menuAnchor().fillMaxWidth()
+            )
+            ExposedDropdownMenu(expanded = pagoExpandido, onDismissRequest = { pagoExpandido = false }) {
+                metodosPago.forEach { metodo ->
+                    DropdownMenuItem(
+                        text = { Text(metodo) },
+                        onClick = { metodoPago = metodo; pagoExpandido = false }
+                    )
+                }
+            }
+        }
+
+        // Req 10: Botón confirmar y pagar (acción destacada)
+        Button(
+            onClick = {
+                val fechaParte = if (programar && fechaSeleccionadaMillis != null) " el $fechaTexto" else ""
+                onConfirmar("Pedido confirmado: $cantidad x ${producto.nombre} ($entregaSeleccionada, $horaTexto$fechaParte). Pago: $metodoPago. Total \$${total}")
+            },
+            modifier = Modifier.fillMaxWidth().height(52.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = TealMarca),
+            enabled = !programar || fechaSeleccionadaMillis != null
+        ) {
+            Text("Confirmar y pagar  •  \$${total}", fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(modifier = Modifier.height(16.dp))
+    }
+
+    // TimePicker dialog
+    if (mostrarTimePicker) {
+        AlertDialog(
+            onDismissRequest = { mostrarTimePicker = false },
+            confirmButton = { TextButton(onClick = { mostrarTimePicker = false }) { Text("OK") } },
+            dismissButton = { TextButton(onClick = { mostrarTimePicker = false }) { Text("Cancelar") } },
+            text = { TimePicker(state = timePickerState) }
+        )
+    }
+
+    // DatePicker dialog
+    if (mostrarDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { mostrarDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    fechaSeleccionadaMillis = datePickerState.selectedDateMillis
+                    mostrarDatePicker = false
+                }) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { mostrarDatePicker = false }) { Text("Cancelar") } }
+        ) {
+            DatePicker(state = datePickerState)
+        }
+    }
+}
+
+@Composable
+private fun PerfilScreen(notificacionesActivas: Boolean, onToggleNotificaciones: () -> Unit) {
+    // Req 9: Switch para notificaciones
+    Column(
+        modifier = Modifier.fillMaxSize().padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Text("Perfil", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(
+                    modifier = Modifier.size(48.dp).clip(CircleShape).background(FondoHeader),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Outlined.Person, contentDescription = null, tint = TealMarca)
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Estudiante UAS", fontWeight = FontWeight.Medium)
+                    Text("Cuenta de demostración", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                }
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Notificaciones del pedido", fontWeight = FontWeight.Medium)
+                    Text(
+                        if (notificacionesActivas) "Recibirás avisos del estado" else "Notificaciones desactivadas",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.Gray
+                    )
+                }
+                Switch(checked = notificacionesActivas, onCheckedChange = { onToggleNotificaciones() })
+            }
+        }
+    }
+}
+
+@Composable
+private fun PantallaPlaceholder(mensaje: String) {
+    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text(mensaje, style = MaterialTheme.typography.bodyLarge, color = Color.Gray)
+    }
+}
+
 @Composable
 private fun Estrellas(calificacion: Double, tamano: Dp = 16.dp) {
     Row {
@@ -371,3 +630,10 @@ private fun BarraInferior(tabActual: Int, onTab: (Int) -> Unit) {
         }
     }
 }
+
+private fun formatDate(millis: Long): String {
+    val sdf = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+    return sdf.format(Date(millis))
+}
+
+
